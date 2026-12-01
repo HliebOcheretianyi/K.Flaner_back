@@ -218,8 +218,3 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-
-# K.Flaner: uploaded files (public media and private PDFs of issues)
-media/
-private/
-.idea/
