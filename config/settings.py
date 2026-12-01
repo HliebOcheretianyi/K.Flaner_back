@@ -81,6 +81,8 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+PRIVATE_MEDIA_ROOT = BASE_DIR / 'private'
+SITE_URL = env('SITE_URL', default='http://localhost:8000')
 
 MAILERS = {
     'default': {
