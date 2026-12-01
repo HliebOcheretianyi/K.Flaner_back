@@ -12,7 +12,8 @@ from django.http import HttpRequest
 from kflaner.controllers.products import product_use_cases
 from kflaner.domain.errors import DomainError, ValidationError
 from kflaner.domain.products import ProductDraft
-from kflaner.models import Product, Purchase, User
+from kflaner.models import Issue, IssueImage, Product, Purchase, User
+from kflaner.utils.admin_access import EditorAccessAdmin
 
 
 class UserCreationForm(AdminUserCreationForm):
@@ -136,3 +137,24 @@ class PurchaseAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request: HttpRequest, obj: Purchase | None = None) -> bool:
         return False
+
+
+class IssueImageInline(EditorAccessAdmin, admin.TabularInline):
+    model = IssueImage
+    extra = 3
+    fields = ("image", "order")
+
+
+@admin.register(Issue)
+class IssueAdmin(EditorAccessAdmin, admin.ModelAdmin):
+    list_display = ("number", "__str__", "published_on", "is_published", "digital_product")
+    list_filter = ("is_published",)
+    search_fields = ("title", "description")
+    readonly_fields = ("id", "created_at", "updated_at")
+    inlines = [IssueImageInline]
+    fieldsets = (
+        (None, {"fields": ("number", "title", "published_on", "is_published")}),
+        ("Сторінка випуску", {"fields": ("description", "cover")}),
+        ("Оплата і файл", {"fields": ("digital_product", "donation_amounts", "pdf")}),
+        ("Службове", {"fields": ("id", "created_at", "updated_at")}),
+    )

@@ -7,6 +7,7 @@ from kflaner.controllers.auth import (
     RefreshController,
     RegisterController,
 )
+from kflaner.controllers.issues import IssueCollectionController, IssueDetailController, IssueLatestController
 from kflaner.controllers.products import OwnedProductCollectionController
 
 urlpatterns = [
@@ -16,4 +17,7 @@ urlpatterns = [
     path("auth/logout/", LogoutController.as_view(), name="auth-logout"),
     path("auth/me/", MeController.as_view(), name="auth-me"),
     path("me/products/", OwnedProductCollectionController.as_view(), name="owned-products"),
+    path("issues/", IssueCollectionController.as_view(), name="issue-list"),
+    path("issues/latest/", IssueLatestController.as_view(), name="issue-latest"),
+    path("issues/<int:number>/", IssueDetailController.as_view(), name="issue-detail"),
 ]
