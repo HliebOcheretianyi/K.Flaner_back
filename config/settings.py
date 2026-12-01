@@ -81,8 +81,14 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+# Files that must never be served publicly (PDFs of paid issues).
 PRIVATE_MEDIA_ROOT = BASE_DIR / 'private'
+# Public address of this backend; used to build absolute links to images and downloads.
 SITE_URL = env('SITE_URL', default='http://localhost:8000')
+
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='К. Фланер <no-reply@kflaner.local>')
+# How long a download link from the purchase email keeps working.
+ISSUE_DOWNLOAD_LINK_MAX_AGE = timedelta(days=env.int('ISSUE_DOWNLOAD_LINK_DAYS', default=7))
 
 MAILERS = {
     'default': {

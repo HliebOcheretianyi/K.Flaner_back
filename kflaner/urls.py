@@ -7,7 +7,12 @@ from kflaner.controllers.auth import (
     RefreshController,
     RegisterController,
 )
-from kflaner.controllers.issues import IssueCollectionController, IssueDetailController, IssueLatestController
+from kflaner.controllers.issues import (
+    IssueCollectionController,
+    IssueDetailController,
+    IssueDownloadController,
+    IssueLatestController,
+)
 from kflaner.controllers.products import OwnedProductCollectionController
 
 urlpatterns = [
@@ -20,4 +25,5 @@ urlpatterns = [
     path("issues/", IssueCollectionController.as_view(), name="issue-list"),
     path("issues/latest/", IssueLatestController.as_view(), name="issue-latest"),
     path("issues/<int:number>/", IssueDetailController.as_view(), name="issue-detail"),
+    path("issues/<int:number>/download/", IssueDownloadController.as_view(), name="issue-download"),
 ]
