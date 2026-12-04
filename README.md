@@ -44,7 +44,8 @@ python manage.py createsuperuser   # (з активованим .venv) адмі�
 
 У `.env` обов'язково задайте `SECRET_KEY` і `JWT_SECRET` (≥ 32 байти). `JWT_SECRET`, `JWT_ISSUER` і `JWT_AUDIENCE` мають збігатися з налаштуваннями payment-manager.
 
-Тести: `.venv/bin/python manage.py test kflaner`
+Тести (pytest + pytest-django, налаштування в `pytest.ini`): `pytest`
+Документація API (Swagger): http://localhost:8000/api/docs/ (кнопка Authorize приймає `access_token`).
 
 ## Архітектура
 
@@ -76,3 +77,30 @@ python manage.py createsuperuser   # (з активованим .venv) адмі�
 - `GET /api/me/products/` (Bearer) — продукти поточного користувача.
 
 Локально `scripts/start.sh` запускає сервер і consumer разом: Ctrl+C зупиняє обидва, а якщо один із них падає — зупиняється й інший. У продакшені consumer запускається окремим процесом (`scripts/consume.sh`) поряд із gunicorn.
+
+## Випуски
+
+Випуски створює й редагує редактор (роль `editor`, `is_staff`) в адмінці: номер, дата виходу (на сайті — місяць і рік), опис, обкладинка, галерея, PDF, продукт payment-manager і суми внеску. API лише читає.
+
+| Метод | Шлях | Опис |
+|---|---|---|
+| GET | `/api/issues/?limit=&offset=` | сторінка «Читати»: опубліковані випуски, від нових; `{"items", "count"}` |
+| GET | `/api/issues/latest/` | найновіший випуск (кнопка «Новий випуск» на головній) |
+| GET | `/api/issues/<number>/` | сторінка випуску: назва, опис, `images`, `donation` |
+| GET | `/api/issues/<number>/download/` | PDF для покупця: `Bearer` або `?token=` з листа |
+
+- `title`: якщо в адмінці порожньо — «К. Фланер №N РРРР».
+- `donation`: `min_amount` — ціна продукту в payment-manager (мінімальний внесок), `suggested_amounts` — кнопки сум (у копійках). Суми задаються в адмінці в гривнях через кому і не можуть бути меншими за мінімальний внесок.
+- **Лист після оплати:** коли consumer записує нову покупку цифрового випуску з PDF, покупець отримує лист із підписаним посиланням на завантаження (діє `ISSUE_DOWNLOAD_LINK_DAYS` днів). Повторна доставка події лист не дублює.
+- **PDF** зберігаються в `private/` (поза `media/`), тому публічного посилання на них немає.
+
+## Сторінки сайту
+
+Тексти сторінок, контакти й соцмережі редагуються в адмінці («Сторінки», «Налаштування сайту», «Соцмережі»). Міграція `0005` заповнює їх текстами з макету. Текст блоків — Markdown.
+
+| Метод | Шлях | Опис |
+|---|---|---|
+| GET | `/api/pages/<slug>/` | `about`, `letter` (лист К. Фланер, відкривається з лого), `merch`, `join`, `issue-purchase` (блок «Як завантажити випуск?»): `title`, `sections[{heading, body, image_url}]`, `gallery[{image_url, caption}]` |
+| GET | `/api/site/` | текст на головній, головна редакторка, email, телефон, соцмережі |
+
+Зображення API віддає повними посиланнями (`SITE_URL` у `.env`).

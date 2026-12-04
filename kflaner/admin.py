@@ -12,7 +12,19 @@ from django.http import HttpRequest
 from kflaner.controllers.products import product_use_cases
 from kflaner.domain.errors import DomainError, ValidationError
 from kflaner.domain.products import ProductDraft
-from kflaner.models import Product, Purchase, User
+from kflaner.models import (
+    Issue,
+    IssueImage,
+    Page,
+    PageImage,
+    PageSection,
+    Product,
+    Purchase,
+    SiteSettings,
+    SocialLink,
+    User,
+)
+from kflaner.utils.admin_access import EditorAccessAdmin
 
 
 class UserCreationForm(AdminUserCreationForm):
@@ -136,3 +148,71 @@ class PurchaseAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request: HttpRequest, obj: Purchase | None = None) -> bool:
         return False
+
+
+class IssueImageInline(EditorAccessAdmin, admin.TabularInline):
+    model = IssueImage
+    extra = 3
+    fields = ("image", "order")
+
+
+@admin.register(Issue)
+class IssueAdmin(EditorAccessAdmin, admin.ModelAdmin):
+    list_display = ("number", "__str__", "published_on", "is_published", "digital_product")
+    list_filter = ("is_published",)
+    search_fields = ("title", "description")
+    readonly_fields = ("id", "created_at", "updated_at")
+    inlines = [IssueImageInline]
+    fieldsets = (
+        (None, {"fields": ("number", "title", "published_on", "is_published")}),
+        ("Сторінка випуску", {"fields": ("description", "cover")}),
+        ("Оплата і файл", {"fields": ("digital_product", "donation_amounts", "pdf")}),
+        ("Службове", {"fields": ("id", "created_at", "updated_at")}),
+    )
+
+
+class PageSectionInline(admin.StackedInline):
+    model = PageSection
+    extra = 0
+    fields = ("order", "heading", "body", "image")
+
+
+class PageImageInline(admin.TabularInline):
+    model = PageImage
+    extra = 0
+    fields = ("image", "caption", "order")
+
+
+@admin.register(Page)
+class PageAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "title", "updated_at")
+    fields = ("slug", "title", "updated_at")
+    readonly_fields = ("slug", "updated_at")
+    inlines = [PageSectionInline, PageImageInline]
+
+    # The set of pages comes from the design and is created by a migration; the admin only edits their content.
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: Page | None = None) -> bool:
+        return False
+
+
+@admin.register(SiteSettings)
+class SiteSettingsAdmin(admin.ModelAdmin):
+    fieldsets = (
+        ("Головна", {"fields": ("tagline",)}),
+        ("Контакти", {"fields": ("chief_editor_name", "chief_editor_role", "email", "phone")}),
+    )
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return not SiteSettings.objects.exists()
+
+    def has_delete_permission(self, request: HttpRequest, obj: SiteSettings | None = None) -> bool:
+        return False
+
+
+@admin.register(SocialLink)
+class SocialLinkAdmin(admin.ModelAdmin):
+    list_display = ("name", "url", "order", "is_visible")
+    list_editable = ("order", "is_visible")
