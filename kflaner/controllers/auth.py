@@ -18,6 +18,7 @@ from kflaner.domain.users import (
 from kflaner.use_cases.auth import AuthUseCases
 from kflaner.utils.access_tokens import JWTAccessTokens
 from kflaner.utils.password_policy import DjangoPasswordPolicy
+from kflaner.utils.schema import document
 
 auth_use_cases = AuthUseCases(
     users=models.User,
@@ -63,6 +64,7 @@ class PublicAuthController(APIView):
 
 
 class RegisterController(PublicAuthController):
+    @document("auth", "Реєстрація", request=RegisterRequest, status_code=201)
     def post(self, request: Request) -> Response:
         body = RegisterRequest(data=request.data)
         body.is_valid(raise_exception=True)
@@ -71,6 +73,7 @@ class RegisterController(PublicAuthController):
 
 
 class LoginController(PublicAuthController):
+    @document("auth", "Вхід", request=LoginRequest)
     def post(self, request: Request) -> Response:
         body = LoginRequest(data=request.data)
         body.is_valid(raise_exception=True)
@@ -78,6 +81,7 @@ class LoginController(PublicAuthController):
 
 
 class RefreshController(PublicAuthController):
+    @document("auth", "Оновити пару токенів", request=RefreshTokenRequest)
     def post(self, request: Request) -> Response:
         body = RefreshTokenRequest(data=request.data)
         body.is_valid(raise_exception=True)
@@ -85,6 +89,7 @@ class RefreshController(PublicAuthController):
 
 
 class LogoutController(PublicAuthController):
+    @document("auth", "Вихід", request=RefreshTokenRequest, status_code=204)
     def post(self, request: Request) -> Response:
         body = RefreshTokenRequest(data=request.data)
         body.is_valid(raise_exception=True)
@@ -95,5 +100,6 @@ class LogoutController(PublicAuthController):
 class MeController(APIView):
     permission_classes = [IsAuthenticated]
 
+    @document("auth", "Профіль поточного користувача")
     def get(self, request: Request) -> Response:
         return Response(auth_use_cases.get_profile(request.user.id).serialize())

@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',
+    'drf_spectacular',
     'kflaner',
 ]
 
@@ -106,9 +107,17 @@ REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'DEFAULT_PARSER_CLASSES': ['rest_framework.parsers.JSONParser'],
     'EXCEPTION_HANDLER': 'kflaner.utils.error_handling.handle_exception',
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_THROTTLE_RATES': {
         'auth': env('AUTH_THROTTLE_RATE', default='10/min'),
     },
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'K.Flaner API',
+    'DESCRIPTION': 'Бекенд часопису «К. Фланер». Помилки: {"error": {"code", "message", "field"?}}.',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
 }
 
 JWT_SECRET = env('JWT_SECRET')
