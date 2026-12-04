@@ -10,6 +10,7 @@ from kflaner.use_cases.purchases import PurchaseUseCases
 from kflaner.utils.download_links import SignedDownloadLinks
 from kflaner.utils.email_notifier import EmailIssueNotifier
 from kflaner.utils.payment_manager import PaymentManagerProducts
+from kflaner.utils.schema import document
 
 product_catalog = PaymentManagerProducts()
 product_use_cases = ProductUseCases(catalog=product_catalog, products=models.Product)
@@ -33,6 +34,7 @@ purchase_use_cases = PurchaseUseCases(
 class OwnedProductCollectionController(APIView):
     permission_classes = [IsAuthenticated]
 
+    @document("products", "Мої куплені продукти")
     def get(self, request: Request) -> Response:
         owned = purchase_use_cases.list_owned_products(request.user.id)
         return Response({"items": [product.serialize() for product in owned]})
