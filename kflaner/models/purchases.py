@@ -27,7 +27,7 @@ class Purchase(models.Model):
         ]
 
     @classmethod
-    def record_payment(cls, event: PaymentEvent) -> int:
+    def record_payment(cls, event: PaymentEvent) -> list[UUID]:
         records = [
             cls(
                 user_id=event.user_id,
@@ -47,7 +47,11 @@ class Purchase(models.Model):
             new_records = [record for record in records if record.product_id not in already_recorded]
             # ignore_conflicts covers a concurrent consumer inserting the same rows in between.
             cls.objects.bulk_create(new_records, ignore_conflicts=True)
-        return len(new_records)
+        return [record.product_id for record in new_records]
+
+    @classmethod
+    def owns(cls, user_id: UUID, product_id: UUID) -> bool:
+        return cls.objects.filter(user_id=user_id, product_id=product_id).exists()
 
     @classmethod
     def owned_by(cls, user_id: UUID) -> list[OwnedProduct]:

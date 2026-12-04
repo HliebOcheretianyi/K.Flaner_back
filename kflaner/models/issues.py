@@ -1,9 +1,11 @@
-from uuid import uuid4
+from typing import BinaryIO
+from uuid import UUID, uuid4
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import models
 from django.db.models import QuerySet
 
+from kflaner.domain.delivery import DeliverableIssue
 from kflaner.domain.errors import ValidationError
 from kflaner.domain.issues import (
     DEFAULT_DONATION_AMOUNTS,
@@ -54,6 +56,7 @@ class Issue(models.Model):
         return self.title or display_title(self.number, self.published_on)
 
     def clean(self) -> None:
+        # Runs when the admin form is saved: wrong amounts are shown on the form instead of breaking the site.
         if self.digital_product_id is None:
             return
         try:
@@ -83,7 +86,30 @@ class Issue(models.Model):
         record = cls.published().first()  # ordering is -number, so the first is the newest
         return record.to_entity() if record else None
 
+    # ---- delivery of purchased PDFs (used by DeliveryUseCases) ----
+
+    @classmethod
+    def deliverable(cls) -> QuerySet["Issue"]:
+        return cls.objects.filter(digital_product__isnull=False).exclude(pdf="")
+
+    @classmethod
+    def digital_issues_for(cls, product_ids: list[UUID]) -> list[DeliverableIssue]:
+        return [record.to_deliverable() for record in cls.deliverable().filter(digital_product_id__in=product_ids)]
+
+    @classmethod
+    def find_deliverable(cls, number: int) -> DeliverableIssue | None:
+        record = cls.deliverable().filter(number=number).first()
+        return record.to_deliverable() if record else None
+
+    @classmethod
+    def open_pdf(cls, number: int) -> BinaryIO:
+        return cls.objects.get(number=number).pdf.open("rb")
+
     # ---- conversion to domain entities ----
+
+    def to_deliverable(self) -> DeliverableIssue:
+        return DeliverableIssue(number=self.number, title=str(self), digital_product_id=self.digital_product_id)
+
 
     def to_summary(self) -> IssueSummary:
         return IssueSummary(

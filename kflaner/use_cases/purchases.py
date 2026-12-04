@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 from dataclasses import replace
 from uuid import UUID
 
@@ -17,11 +18,13 @@ class PurchaseUseCases:
         products: ProductRepository,
         catalog: ProductCatalog,
         users: UserRepository,
+        on_purchased: Callable[[UUID, list[UUID]], object] | None = None,
     ) -> None:
         self._purchases = purchases
         self._products = products
         self._catalog = catalog
         self._users = users
+        self._on_purchased = on_purchased
 
     def handle_payment_event(self, event: PaymentEvent) -> int:
         if not event.succeeded:
@@ -30,7 +33,14 @@ class PurchaseUseCases:
             logger.error("Payment %s belongs to unknown user %s; skipped.", event.payment_id, event.user_id)
             return 0
         items = tuple(item for item in event.items if self._is_mirrored(event.payment_id, item))
-        return self._purchases.record_payment(replace(event, items=items))
+        new_product_ids = self._purchases.record_payment(replace(event, items=items))
+        if new_product_ids and self._on_purchased is not None:
+            try:
+                self._on_purchased(event.user_id, new_product_ids)
+            except Exception:
+                # The purchase is already saved; a failed email must not make the consumer retry the event.
+                logger.exception("Post-purchase hook failed for payment %s.", event.payment_id)
+        return len(new_product_ids)
 
     def list_owned_products(self, user_id: UUID) -> list[OwnedProduct]:
         return self._purchases.owned_by(user_id)

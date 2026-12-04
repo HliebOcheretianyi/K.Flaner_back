@@ -28,3 +28,7 @@ class AuthenticationError(DomainError):
 
 class ExternalServiceError(DomainError):
     code = "external_service_error"
+
+
+class ForbiddenError(DomainError):
+    code = "forbidden"
